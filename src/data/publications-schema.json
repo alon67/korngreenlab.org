@@ -157,11 +157,11 @@
       },
       {
         "@type": "Person",
-        "name": "Alon Korngreen"
+        "name": "Naomi Zurgil"
       },
       {
         "@type": "Person",
-        "name": "Naomi Zurgil"
+        "name": "Alon Korngreen"
       },
       {
         "@type": "Person",
@@ -174,7 +174,7 @@
       "name": "Journal of Biomedical Optics"
     },
     "volumeNumber": "18",
-    "pagination": "126010",
+    "pagination": "1-11",
     "publisher": {
       "@type": "Organization",
       "name": "SPIE-Intl Soc Optical Eng"

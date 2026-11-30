@@ -5,6 +5,14 @@
 // titles, journals, dates and author lists are taken from Crossref rather than
 // parsed out of the display citations. Run `npm run schema:publications` after
 // adding a paper; the result is committed so the build stays offline.
+//
+// A rerun can only ever add metadata, never lose it. Some papers have publisher
+// URLs with no DOI in them, so their DOI has to be found by searching Crossref
+// for the title — and that search is not deterministic: its relevance scores
+// drift, and a burst of requests can be throttled. Reruns used to silently
+// downgrade those papers to a bare name-and-URL node. So the DOI resolved for
+// each publication is now read back from the previous build and reused, and a
+// publication whose Crossref fetch fails keeps the metadata it already had.
 
 import { readFile, writeFile } from "node:fs/promises";
 
@@ -38,12 +46,31 @@ function doiFor(url) {
   return null;
 }
 
-async function crossref(path) {
-  const res = await fetch(`https://api.crossref.org${path}`, {
-    headers: { "User-Agent": `korngreenlab.org schema builder (mailto:${MAILTO})` },
-  });
-  if (!res.ok) return null;
-  return (await res.json()).message ?? null;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * One Crossref call. Returns the message, or null once the attempts run out.
+ * Throttling and transient 5xx are retried, since giving up on those is what
+ * used to drop a paper's metadata; a 404 is answered straight away.
+ */
+async function crossref(path, attempts = 3) {
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      const res = await fetch(`https://api.crossref.org${path}`, {
+        headers: { "User-Agent": `korngreenlab.org schema builder (mailto:${MAILTO})` },
+      });
+      if (res.ok) return (await res.json()).message ?? null;
+      if (res.status === 404) return null;
+      if (attempt === attempts || (res.status !== 429 && res.status < 500)) return null;
+      const after = Number(res.headers.get("retry-after"));
+      await sleep(Number.isFinite(after) && after > 0 ? after * 1000 : attempt * 1500);
+    } catch {
+      // A network error rather than an HTTP response.
+      if (attempt === attempts) return null;
+      await sleep(attempt * 1500);
+    }
+  }
+  return null;
 }
 
 /** Ask Crossref to identify a paper we only have a publisher URL for. */
@@ -92,21 +119,77 @@ function articleNode(work, url, doi, fallbackName) {
   return node;
 }
 
+/**
+ * What the last build worked out, keyed by the URL each node was built from.
+ * A node carries an `@id` only when it was built from a real Crossref record,
+ * so that is what marks one as verified rather than a bare fallback.
+ */
+async function previousBuild() {
+  let nodes;
+  try {
+    nodes = JSON.parse(await readFile(TARGET, "utf8"));
+  } catch {
+    return new Map(); // first run, or the file was deleted on purpose
+  }
+  if (!Array.isArray(nodes)) return new Map();
+  const byUrl = new Map();
+  for (const node of nodes) {
+    if (!node?.url || !node["@id"]) continue;
+    const doi =
+      node.identifier?.find((id) => id.propertyID === "DOI")?.value ??
+      String(node["@id"]).replace(/^https?:\/\/doi\.org\//, "");
+    if (doi) byUrl.set(node.url, { doi, node });
+  }
+  return byUrl;
+}
+
 const page = JSON.parse(await readFile(SOURCE, "utf8"));
 const citations = new Set(page.textLines);
 // Publication links only: skip the profile and social links that share the file.
 const links = page.links.filter((l) => citations.has(l.text) && !/facebook|plus\.google|flickr|scholar\.google/.test(l.href));
 
+const previous = await previousBuild();
 const nodes = [];
-let resolved = 0;
+const tally = { fresh: 0, kept: 0, missing: 0 };
+
 for (const link of links) {
-  let doi = doiFor(link.href);
+  const known = previous.get(link.href);
+  // Read the DOI off the URL, else reuse the one the last build resolved, else
+  // ask Crossref to identify the paper by title. Reusing it keeps the lookup
+  // out of the hands of a search whose answer varies between runs.
+  let doi = doiFor(link.href) ?? known?.doi ?? null;
   if (!doi) doi = await findDoiByTitle(link.text);
+
   const work = doi ? await crossref(`/works/${encodeURIComponent(doi)}`) : null;
-  if (work) resolved += 1;
-  nodes.push(articleNode(work, link.href, work ? doi : null, link.text));
-  process.stdout.write(`  ${work ? "✓" : "·"} ${(doi ?? "no DOI").padEnd(34)} ${link.text.slice(0, 52)}\n`);
+
+  let mark;
+  if (work) {
+    nodes.push(articleNode(work, link.href, doi, link.text));
+    tally.fresh += 1;
+    mark = "✓";
+  } else if (known) {
+    // Crossref did not answer for a paper we already hold good metadata for.
+    nodes.push(known.node);
+    tally.kept += 1;
+    mark = "↻";
+  } else {
+    nodes.push(articleNode(null, link.href, null, link.text));
+    tally.missing += 1;
+    mark = "·";
+  }
+
+  process.stdout.write(`  ${mark} ${(doi ?? "no DOI").padEnd(34)} ${link.text.slice(0, 52)}\n`);
+  await sleep(200); // stay inside Crossref's polite rate limit
 }
 
 await writeFile(TARGET, JSON.stringify(nodes, null, 2) + "\n");
-console.log(`\n${nodes.length} publications, ${resolved} with verified Crossref metadata -> src/data/publications-schema.json`);
+const verified = tally.fresh + tally.kept;
+const kept = tally.kept ? `, ${tally.kept} of them reused (↻)` : "";
+const missing = tally.missing ? `, ${tally.missing} left unverified` : "";
+console.log(
+  `\n${nodes.length} publications, ${verified} with verified Crossref metadata` +
+    `${kept}${missing} -> src/data/publications-schema.json`,
+);
+if (tally.kept) {
+  console.log("  ↻ Crossref did not answer; the committed metadata was kept as-is.");
+}
