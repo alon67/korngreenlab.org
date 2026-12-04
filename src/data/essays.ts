@@ -690,5 +690,11 @@ export const essays: Essay[] = [
     "url": "https://www.zman.co.il/740310/",
     "date": "2026-11-12",
     "category": "society"
+  },
+  {
+    "title": "טוראי מונמורי קפץ על רימון והקריב את חייו בשעה שמשפחתו נכלאה",
+    "url": "https://www.zman.co.il/745875/",
+    "date": "2026-12-03",
+    "category": "society"
   }
 ];
