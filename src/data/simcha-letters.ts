@@ -1,5 +1,6 @@
 // The "Letters to Simcha" series: satirical open letters addressed to MK Simcha
-// Rothman, published as Facebook posts between June 2023 and December 2024.
+// Rothman, published as Facebook posts from June 2023 onward (a run of 57 to
+// December 2024, resumed in December 2026).
 // Listed oldest first, the order in which they were written.
 //
 // Numbers are the author's own numbering. One letter (4 November 2023) sits
@@ -22,9 +23,10 @@ export const simchaLettersPage = {
   heading: "\u05de\u05db\u05ea\u05d1\u05d9\u05dd \u05dc\u05e9\u05de\u05d7\u05d4",
   headingLatin: "Letters to Simcha",
   blurb:
-    "A series of satirical open letters addressed to MK Simcha Rothman, written " +
-    "during the judicial overhaul and the war that followed, and published on Facebook " +
-    "between June 2023 and December 2024.",
+    "A series of satirical open letters addressed to MK Simcha Rothman, published on " +
+    "Facebook. Most were written during the judicial overhaul and the war that followed, " +
+    "between June 2023 and December 2024; the series resumed in December 2026, after " +
+    "the election that sent his coalition into opposition.",
 };
 
 export const simchaLetters: SimchaLetter[] = [
@@ -375,5 +377,11 @@ export const simchaLetters: SimchaLetter[] = [
     title: "יריבי יא חביבי",
     date: "2024-12-15",
     url: "https://www.facebook.com/alon.korngreen/posts/2858146324366249",
+  },
+  {
+    number: 58,
+    title: "תמונת ראי",
+    date: "2026-12-05",
+    url: "https://www.facebook.com/alon.korngreen/posts/3636003766580497",
   },
 ];

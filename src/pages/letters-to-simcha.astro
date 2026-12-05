@@ -10,6 +10,16 @@ const dateFormatter = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 });
 
+const monthYearFormatter = new Intl.DateTimeFormat("en-GB", {
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+function monthYear(iso) {
+  return monthYearFormatter.format(new Date(`${iso}T00:00:00Z`));
+}
+
 function formatDate(iso) {
   return dateFormatter.format(new Date(`${iso}T00:00:00Z`));
 }
@@ -52,7 +62,7 @@ const schema = [
 
 <BaseLayout
   title="מכתבים לשמחה | Letters to Simcha — Alon Korngreen"
-  description={`${ordered.length} satirical open letters by Alon Korngreen addressed to MK Simcha Rothman, published on Facebook between June 2023 and December 2024.`}
+  description={`${ordered.length} satirical open letters by Alon Korngreen addressed to MK Simcha Rothman, published on Facebook between ${monthYear(first.date)} and ${monthYear(last.date)}.`}
   schema={schema}
   primaryEntity={IDS.person}
 >
