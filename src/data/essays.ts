@@ -696,5 +696,11 @@ export const essays: Essay[] = [
     "url": "https://www.zman.co.il/745875/",
     "date": "2026-12-03",
     "category": "society"
+  },
+  {
+    "title": "על אטריות מוקפצות ובינה מלאכותית",
+    "url": "https://www.zman.co.il/748736/",
+    "date": "2026-12-13",
+    "category": "science"
   }
 ];
