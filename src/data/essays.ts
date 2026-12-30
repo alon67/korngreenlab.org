@@ -702,5 +702,11 @@ export const essays: Essay[] = [
     "url": "https://www.zman.co.il/748736/",
     "date": "2026-12-13",
     "category": "science"
+  },
+  {
+    "title": "רק אני והבינה שלי",
+    "url": "https://www.zman.co.il/754025/",
+    "date": "2026-12-30",
+    "category": "science"
   }
 ];
